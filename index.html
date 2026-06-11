@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Madame Lacuna</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&family=IBM+Plex+Mono:wght@300;400&display=swap');
+
+  :root {
+    --ink: #1a1614;
+    --paper: #f0ebe3;
+    --stain: #c9a96e;
+    --damp: #7a9e9f;
+    --blot: #8b3a3a;
+    --fade: #b8b0a4;
+    --mist: #e4ddd4;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'IBM Plex Mono', monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2rem 1rem;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  /* Stain texture top-left */
+  body::before {
+    content: '';
+    position: fixed;
+    top: -60px; left: -60px;
+    width: 300px; height: 300px;
+    background: radial-gradient(ellipse at 30% 30%, rgba(201,169,110,0.18) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  /* ---- HEADER ---- */
+  header {
+    text-align: center;
+    margin-bottom: 2.5rem;
+  }
+
+  .title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.2rem, 6vw, 3.4rem);
+    font-style: italic;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+    line-height: 1;
+  }
+
+  .title span {
+    color: var(--damp);
+  }
+
+  .slogan {
+    margin-top: 0.4rem;
+    font-size: 0.72rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--fade);
+  }
+
+  /* ---- SCREENS ---- */
+  .screen { display: none; width: 100%; max-width: 560px; }
+  .screen.active { display: flex; flex-direction: column; align-items: center; gap: 1.4rem; }
+
+  /* ---- AQUIFER CARD ---- */
+  .aquifer-card {
+    width: 100%;
+    border: 1px solid var(--stain);
+    padding: 1.4rem 1.6rem;
+    position: relative;
+    background: rgba(255,255,255,0.35);
+  }
+
+  .aquifer-label {
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--fade);
+    margin-bottom: 0.3rem;
+  }
+
+  .aquifer-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem;
+    font-style: italic;
+  }
+
+  .aquifer-meta {
+    margin-top: 0.5rem;
+    font-size: 0.72rem;
+    color: var(--fade);
+  }
+
+  /* ---- MODE SELECTOR ---- */
+  .mode-row {
+    display: flex;
+    gap: 0.8rem;
+    width: 100%;
+  }
+
+  .mode-btn {
+    flex: 1;
+    border: 1px solid var(--stain);
+    background: transparent;
+    padding: 0.9rem 0.5rem;
+    cursor: pointer;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.78rem;
+    color: var(--ink);
+    transition: background 0.2s, color 0.2s;
+    text-align: center;
+    line-height: 1.4;
+  }
+
+  .mode-btn:hover, .mode-btn.selected {
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  .mode-btn strong {
+    display: block;
+    font-size: 0.9rem;
+    margin-bottom: 0.2rem;
+  }
+
+  /* ---- START BTN ---- */
+  .start-btn {
+    width: 100%;
+    background: var(--ink);
+    color: var(--paper);
+    border: none;
+    padding: 1rem;
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    font-style: italic;
+    cursor: pointer;
+    letter-spacing: 0.03em;
+    transition: background 0.2s;
+  }
+
+  .start-btn:hover { background: var(--blot); }
+
+  /* ---- GAME SCREEN ---- */
+  .timer-bar-wrap {
+    width: 100%;
+    height: 3px;
+    background: var(--mist);
+    position: relative;
+  }
+
+  .timer-bar {
+    height: 100%;
+    background: var(--damp);
+    transition: width 1s linear, background 1s;
+    width: 100%;
+  }
+
+  .timer-bar.urgent { background: var(--blot); }
+
+  .timer-display {
+    font-size: 0.72rem;
+    color: var(--fade);
+    align-self: flex-end;
+    letter-spacing: 0.1em;
+  }
+
+  /* ---- DROP ANIMATION AREA ---- */
+  .drop-stage {
+    width: 100%;
+    height: 60px;
+    position: relative;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  /* ---- INPUT ---- */
+  .input-row {
+    display: flex;
+    width: 100%;
+    gap: 0.5rem;
+  }
+
+  #gota-input {
+    flex: 1;
+    border: 1px solid var(--stain);
+    background: transparent;
+    padding: 0.75rem 1rem;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 1rem;
+    color: var(--ink);
+    outline: none;
+  }
+
+  #gota-input:focus { border-color: var(--damp); }
+  #gota-input.error { border-color: var(--blot); animation: shake 0.3s; }
+  #gota-input.slip { border-color: var(--stain); }
+
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+  }
+
+  .submit-btn {
+    border: 1px solid var(--stain);
+    background: transparent;
+    padding: 0.75rem 1.1rem;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.85rem;
+    cursor: pointer;
+    color: var(--ink);
+    transition: background 0.15s, color 0.15s;
+  }
+
+  .submit-btn:hover { background: var(--ink); color: var(--paper); }
+
+  /* ---- GOTAS GRID ---- */
+  .gotas-grid {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .gota-slot {
+    border: 1px solid var(--mist);
+    padding: 0.45rem 0.9rem;
+    font-size: 0.8rem;
+    color: var(--fade);
+    background: rgba(255,255,255,0.2);
+    min-width: 80px;
+    text-align: center;
+    letter-spacing: 0.05em;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .gota-slot.found {
+    border-color: var(--damp);
+    color: var(--ink);
+    background: rgba(122,158,159,0.12);
+  }
+
+  .gota-slot.found::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--damp);
+  }
+
+  .gota-slot.missed {
+    border-color: var(--blot);
+    color: var(--blot);
+    background: rgba(139,58,58,0.07);
+  }
+
+  .gota-slot.slip-accepted {
+    border-color: var(--stain);
+    color: var(--ink);
+    background: rgba(201,169,110,0.15);
+  }
+
+  /* superego mode shows count */
+  .count-display {
+    font-size: 0.72rem;
+    color: var(--fade);
+    letter-spacing: 0.1em;
+    align-self: flex-start;
+  }
+
+  /* ---- ANALYST SCREEN ---- */
+  .analyst-card {
+    width: 100%;
+    border: 1px solid var(--blot);
+    padding: 1.8rem 1.6rem;
+    background: rgba(139,58,58,0.04);
+    position: relative;
+  }
+
+  .analyst-card::before {
+    content: '❧';
+    position: absolute;
+    top: 1rem; right: 1.2rem;
+    color: var(--blot);
+    opacity: 0.4;
+    font-size: 1.2rem;
+  }
+
+  .analyst-label {
+    font-size: 0.62rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--blot);
+    margin-bottom: 0.8rem;
+    opacity: 0.7;
+  }
+
+  .analyst-text {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.05rem;
+    font-style: italic;
+    line-height: 1.65;
+    color: var(--ink);
+  }
+
+  .missed-list {
+    margin-top: 1.2rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .missed-tag {
+    font-size: 0.72rem;
+    padding: 0.3rem 0.7rem;
+    border: 1px solid var(--blot);
+    color: var(--blot);
+    letter-spacing: 0.05em;
+  }
+
+  .score-line {
+    margin-top: 1rem;
+    font-size: 0.72rem;
+    color: var(--fade);
+    letter-spacing: 0.1em;
+  }
+
+  /* ---- BRAG / RETRY ---- */
+  .action-row {
+    display: flex;
+    gap: 0.7rem;
+    width: 100%;
+  }
+
+  .action-btn {
+    flex: 1;
+    border: 1px solid var(--stain);
+    background: transparent;
+    padding: 0.75rem;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.78rem;
+    cursor: pointer;
+    color: var(--ink);
+    letter-spacing: 0.05em;
+    transition: background 0.15s, color 0.15s;
+  }
+
+  .action-btn:hover { background: var(--ink); color: var(--paper); }
+  .action-btn.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .action-btn.primary:hover { background: var(--blot); border-color: var(--blot); }
+
+  /* ---- DROP CSS ANIMATION ---- */
+  @keyframes dropFall {
+    0%   { transform: translateY(-10px) scaleY(1.1); opacity: 0; }
+    60%  { transform: translateY(28px) scaleY(0.95); opacity: 1; }
+    80%  { transform: translateY(32px) scaleY(1.05); }
+    100% { transform: translateY(34px) scaleY(1); opacity: 0.9; }
+  }
+
+  @keyframes ripple {
+    0%   { transform: scale(0) translateX(-50%); opacity: 0.7; }
+    100% { transform: scale(1) translateX(-50%); opacity: 0; }
+  }
+
+  .drop-anim {
+    position: absolute;
+    left: var(--drop-x, 50%);
+    top: 0;
+    width: 10px;
+    height: 14px;
+    animation: dropFall 0.5s ease-in forwards;
+    pointer-events: none;
+  }
+
+  .drop-anim svg { width: 100%; height: 100%; }
+
+  .ripple-anim {
+    position: absolute;
+    left: var(--drop-x, 50%);
+    top: 36px;
+    width: 32px;
+    height: 8px;
+    border-radius: 50%;
+    border: 1px solid var(--damp);
+    animation: ripple 0.5s ease-out 0.45s forwards;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(-50%);
+  }
+
+  /* ---- TOAST ---- */
+  .toast {
+    position: fixed;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--ink);
+    color: var(--paper);
+    padding: 0.6rem 1.2rem;
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    opacity: 0;
+    transition: all 0.3s;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ---- SLIP FEEDBACK ---- */
+  .slip-msg {
+    font-size: 0.7rem;
+    color: var(--stain);
+    letter-spacing: 0.08em;
+    min-height: 1.2em;
+    align-self: flex-start;
+    font-style: italic;
+  }
+
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title">Madame <span>Lacuna</span></div>
+  <div class="slogan">Cheaper than therapy &nbsp;·&nbsp; and funnier</div>
+</header>
+
+<!-- SCREEN 1: SELECT AQUIFER + MODE -->
+<div class="screen active" id="screen-select">
+
+  <div class="aquifer-card">
+    <div class="aquifer-label">Aquifer</div>
+    <div class="aquifer-name" id="aq-name">Los pecados capitales</div>
+    <div class="aquifer-meta" id="aq-meta">7 gotas &nbsp;·&nbsp; ¿cuántas recuerdas?</div>
+  </div>
+
+  <div class="mode-row">
+    <button class="mode-btn selected" data-mode="superego" onclick="selectMode(this)">
+      <strong>Superego</strong>
+      ves cuántas gotas hay<br>90 seg · Anna Freud
+    </button>
+    <button class="mode-btn" data-mode="id" onclick="selectMode(this)">
+      <strong>Id</strong>
+      no sabes cuántas hay<br>60 seg · Lacan
+    </button>
+  </div>
+
+  <button class="start-btn" onclick="startGame()">Entrar al consultorio →</button>
+
+</div>
+
+<!-- SCREEN 2: GAME -->
+<div class="screen" id="screen-game">
+
+  <div class="timer-bar-wrap" style="width:100%">
+    <div class="timer-bar" id="timer-bar"></div>
+  </div>
+  <div class="timer-display" id="timer-display">—</div>
+
+  <div class="drop-stage" id="drop-stage"></div>
+
+  <div class="input-row">
+    <input type="text" id="gota-input" placeholder="escribe una gota..." autocomplete="off" autocorrect="off" spellcheck="false" />
+    <button class="submit-btn" onclick="submitGota()">↵</button>
+  </div>
+  <div class="slip-msg" id="slip-msg"></div>
+
+  <div class="count-display" id="count-display"></div>
+  <div class="gotas-grid" id="gotas-grid"></div>
+
+</div>
+
+<!-- SCREEN 3: ANALYST -->
+<div class="screen" id="screen-analyst">
+
+  <div class="analyst-card">
+    <div class="analyst-label" id="analyst-label">El analista habla</div>
+    <div class="analyst-text" id="analyst-text"></div>
+    <div class="missed-list" id="missed-list"></div>
+    <div class="score-line" id="score-line"></div>
+  </div>
+
+  <div class="action-row">
+    <button class="action-btn" onclick="copyBrag()">Copiar al diván</button>
+    <button class="action-btn primary" onclick="resetGame()">Otra sesión</button>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+// DATA
+// ============================================================
+const AQUIFERS = {
+  pecados: {
+    name: "Los pecados capitales",
+    nameEN: "The seven deadly sins",
+    meta: "7 gotas · ¿cuántas recuerdas?",
+    gotas: [
+      { id: "soberbia",  display: "soberbia",  synonyms: ["orgullo", "soberbia", "pride", "hubris"] },
+      { id: "lujuria",   display: "lujuria",   synonyms: ["lascivia", "lujuria", "lust", "luxuria"] },
+      { id: "pereza",    display: "pereza",    synonyms: ["indolencia", "acedia", "pereza", "sloth"] },
+      { id: "avaricia",  display: "avaricia",  synonyms: ["codicia", "avaricia", "greed", "avarice"] },
+      { id: "gula",      display: "gula",      synonyms: ["glotonería", "gula", "gluttony"] },
+      { id: "envidia",   display: "envidia",   synonyms: ["envidia", "envy"] },
+      { id: "ira",       display: "ira",       synonyms: ["cólera", "rabia", "ira", "wrath", "anger"] },
+    ],
+    // Analyst texts keyed by missed IDs (matched by subset logic)
+    analystTexts: {
+      // Perfect score
+      none: {
+        superego: "Todo está en orden... aparentemente. El que nombra todos sus demonios con tanta precisión, ¿no es ya sospechoso? Vuelva la semana que viene.",
+        id: "Impresionante. O miente usted muy bien, o vive muy cerca del fuego. En ambos casos: bienvenido."
+      },
+      // Forgot only ira/cólera/rabia
+      ira: {
+        superego: "Olvidó la ira. Curiosamente, suele ser lo último que uno admite tener. ¿Le recuerda eso a alguien cercano?",
+        id: "La ira brilla por su ausencia. En mi experiencia, eso no significa que no esté ahí."
+      },
+      pereza: {
+        superego: "La pereza, omitida. Clásico. No hace falta que lo diga: ya lo sé.",
+        id: "No mencionó la pereza. Tampoco me sorprende que no haya tenido tiempo de pensarla."
+      },
+      lujuria: {
+        superego: "Lujuria. Ausente. ¿Le cuesta escribirla, o le cuesta admitirla?",
+        id: "Curioso que la lujuria no aparezca. El cuerpo habla aunque usted calle."
+      },
+      soberbia: {
+        superego: "Olvidó la soberbia. Desde luego, eso no le ocurriría a alguien soberbio.",
+        id: "La soberbia no figura. Hay cierta ironía en eso que prefiero no señalar... aunque acabo de hacerlo."
+      },
+      envidia: {
+        superego: "La envidia, ausente. Es el pecado que nadie reconoce en sí mismo. Medítelo.",
+        id: "Envidia: no aparece. Freud diría que está precisamente por eso."
+      },
+      avaricia: {
+        superego: "Omitió la avaricia. ¿Prefiere guardar ese para usted?",
+        id: "La avaricia no asoma. Retenida, como todo lo que más nos define."
+      },
+      gula: {
+        superego: "La gula, olvidada. El apetito que no se nombra suele ser el más hambriento.",
+        id: "Gula: ausente. Decida usted si eso revela templanza o negación."
+      },
+      // Multiple missed
+      many: {
+        superego: "Nombró {found} de 7. Los {missed} ausentes forman, en conjunto, un retrato muy preciso. No de lo que ignoraba, sino de lo que prefirió no ver.",
+        id: "Solo {found}. El resto duerme en algún lugar de usted. Lacan diría que el inconsciente habla en lo que calla. Yo me limito a tomar nota."
+      }
+    }
+  }
+};
+
+// ============================================================
+// STATE
+// ============================================================
+let state = {
+  aquifer: AQUIFERS.pecados,
+  mode: 'superego',
+  found: [],      // gota ids found
+  slips: [],      // gota ids found via lapsus
+  timeLeft: 90,
+  totalTime: 90,
+  timer: null,
+  running: false
+};
+
+// ============================================================
+// INIT
+// ============================================================
+function selectMode(btn) {
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  state.mode = btn.dataset.mode;
+}
+
+function startGame() {
+  state.found = [];
+  state.slips = [];
+  state.totalTime = state.mode === 'superego' ? 90 : 60;
+  state.timeLeft = state.totalTime;
+  state.running = true;
+
+  showScreen('screen-game');
+  buildGrid();
+  updateCountDisplay();
+  updateTimerDisplay();
+  startTimer();
+
+  document.getElementById('gota-input').focus();
+  document.getElementById('slip-msg').textContent = '';
+}
+
+function buildGrid() {
+  const grid = document.getElementById('gotas-grid');
+  grid.innerHTML = '';
+  state.aquifer.gotas.forEach(g => {
+    const slot = document.createElement('div');
+    slot.className = 'gota-slot';
+    slot.id = 'slot-' + g.id;
+    // Superego: show blank slots with count hint; Id: hide count
+    slot.textContent = state.mode === 'superego' ? '_ _ _' : '·';
+    grid.appendChild(slot);
+  });
+}
+
+// ============================================================
+// TIMER
+// ============================================================
+function startTimer() {
+  clearInterval(state.timer);
+  updateTimerBar();
+  state.timer = setInterval(() => {
+    state.timeLeft--;
+    updateTimerDisplay();
+    updateTimerBar();
+    if (state.timeLeft <= 0) {
+      clearInterval(state.timer);
+      state.running = false;
+      endGame();
+    }
+  }, 1000);
+}
+
+function updateTimerDisplay() {
+  const el = document.getElementById('timer-display');
+  const m = Math.floor(state.timeLeft / 60);
+  const s = state.timeLeft % 60;
+  el.textContent = m > 0 ? `${m}:${String(s).padStart(2,'0')}` : `${state.timeLeft}s`;
+}
+
+function updateTimerBar() {
+  const bar = document.getElementById('timer-bar');
+  const pct = (state.timeLeft / state.totalTime) * 100;
+  bar.style.width = pct + '%';
+  bar.classList.toggle('urgent', pct < 25);
+}
+
+// ============================================================
+// INPUT & VALIDATION
+// ============================================================
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && state.running) submitGota();
+});
+
+function normalize(str) {
+  return str.toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '') // strip accents
+    .replace(/[^a-z]/g, '')
+    .trim();
+}
+
+function levenshtein(a, b) {
+  const m = a.length, n = b.length;
+  const dp = Array.from({length: m+1}, (_,i) => [i, ...Array(n).fill(0)]);
+  for (let j = 0; j <= n; j++) dp[0][j] = j;
+  for (let i = 1; i <= m; i++)
+    for (let j = 1; j <= n; j++)
+      dp[i][j] = a[i-1] === b[j-1] ? dp[i-1][j-1] :
+        1 + Math.min(dp[i-1][j], dp[i][j-1], dp[i-1][j-1]);
+  return dp[m][n];
+}
+
+function findMatch(input) {
+  const norm = normalize(input);
+  if (!norm) return null;
+
+  for (const gota of state.aquifer.gotas) {
+    if (state.found.includes(gota.id)) continue;
+    for (const syn of gota.synonyms) {
+      const normSyn = normalize(syn);
+      if (norm === normSyn) return { gota, slip: false };
+      // lapsus tecladorum: distance 1 for words ≥5 chars, 0 otherwise
+      const threshold = normSyn.length >= 5 ? 1 : 0;
+      if (levenshtein(norm, normSyn) <= threshold) return { gota, slip: true };
+    }
+  }
+  return null;
+}
+
+function submitGota() {
+  const input = document.getElementById('gota-input');
+  const val = input.value.trim();
+  if (!val || !state.running) return;
+
+  const match = findMatch(val);
+
+  if (match) {
+    const { gota, slip } = match;
+    state.found.push(gota.id);
+    if (slip) state.slips.push(gota.id);
+
+    const slot = document.getElementById('slot-' + gota.id);
+    slot.textContent = gota.display;
+    slot.classList.add(slip ? 'slip-accepted' : 'found');
+
+    document.getElementById('slip-msg').textContent =
+      slip ? `lapsus tecladorum: "${val}" → aceptado` : '';
+
+    spawnDrop(slot);
+    updateCountDisplay();
+    input.value = '';
+    input.classList.remove('error');
+
+    if (state.found.length === state.aquifer.gotas.length) {
+      clearInterval(state.timer);
+      state.running = false;
+      setTimeout(endGame, 600);
+    }
+  } else {
+    input.classList.add('error');
+    setTimeout(() => input.classList.remove('error'), 400);
+    document.getElementById('slip-msg').textContent = '';
+  }
+
+  input.focus();
+}
+
+function updateCountDisplay() {
+  const el = document.getElementById('count-display');
+  const total = state.aquifer.gotas.length;
+  const found = state.found.length;
+  if (state.mode === 'superego') {
+    el.textContent = `${found} / ${total}`;
+  } else {
+    el.textContent = found > 0 ? `${found} hasta ahora` : '';
+  }
+}
+
+// ============================================================
+// DROP ANIMATION
+// ============================================================
+function spawnDrop(slotEl) {
+  const stage = document.getElementById('drop-stage');
+  const stageRect = stage.getBoundingClientRect();
+  const slotRect = slotEl.getBoundingClientRect();
+  const x = slotRect.left + slotRect.width / 2 - stageRect.left;
+
+  const drop = document.createElement('div');
+  drop.className = 'drop-anim';
+  drop.style.setProperty('--drop-x', x + 'px');
+  drop.style.left = x + 'px';
+  drop.innerHTML = `<svg viewBox="0 0 10 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M5 0 C5 0 0 6 0 9.5 A5 5 0 0 0 10 9.5 C10 6 5 0 5 0Z" fill="#7a9e9f" opacity="0.8"/>
+  </svg>`;
+
+  const ripple = document.createElement('div');
+  ripple.className = 'ripple-anim';
+  ripple.style.left = x + 'px';
+
+  stage.appendChild(drop);
+  stage.appendChild(ripple);
+
+  setTimeout(() => { drop.remove(); ripple.remove(); }, 900);
+}
+
+// ============================================================
+// END GAME & ANALYST
+// ============================================================
+function endGame() {
+  // Reveal missed gotas
+  state.aquifer.gotas.forEach(g => {
+    if (!state.found.includes(g.id)) {
+      const slot = document.getElementById('slot-' + g.id);
+      slot.textContent = g.display;
+      slot.classList.add('missed');
+    }
+  });
+
+  setTimeout(() => {
+    showScreen('screen-analyst');
+    renderAnalyst();
+  }, 800);
+}
+
+function renderAnalyst() {
+  const total = state.aquifer.gotas.length;
+  const foundCount = state.found.length;
+  const missedGotas = state.aquifer.gotas.filter(g => !state.found.includes(g.id));
+  const texts = state.aquifer.analystTexts;
+  const mode = state.mode;
+
+  // Determine analyst label
+  document.getElementById('analyst-label').textContent =
+    mode === 'id' ? 'Lacan observa' : 'Anna Freud anota';
+
+  // Pick text
+  let text = '';
+  if (missedGotas.length === 0) {
+    text = texts.none[mode];
+  } else if (missedGotas.length >= 3) {
+    text = texts.many[mode]
+      .replace('{found}', foundCount)
+      .replace('{missed}', missedGotas.length);
+  } else {
+    // Single missed match
+    const firstMissed = missedGotas[0].id;
+    text = (texts[firstMissed] && texts[firstMissed][mode])
+      ? texts[firstMissed][mode]
+      : texts.many[mode].replace('{found}', foundCount).replace('{missed}', missedGotas.length);
+  }
+
+  document.getElementById('analyst-text').textContent = text;
+
+  // Missed tags
+  const missedList = document.getElementById('missed-list');
+  missedList.innerHTML = '';
+  missedGotas.forEach(g => {
+    const tag = document.createElement('span');
+    tag.className = 'missed-tag';
+    tag.textContent = g.display;
+    missedList.appendChild(tag);
+  });
+
+  // Score
+  const slipCount = state.slips.length;
+  let scoreTxt = `${foundCount}/${total}`;
+  if (slipCount > 0) scoreTxt += ` · ${slipCount} lapsus tecladorum`;
+  if (state.timeLeft > 0) scoreTxt += ` · ${state.timeLeft}s restantes`;
+  document.getElementById('score-line').textContent = scoreTxt;
+}
+
+// ============================================================
+// BRAG
+// ============================================================
+function copyBrag() {
+  const total = state.aquifer.gotas.length;
+  const found = state.found.length;
+  const missed = total - found;
+  const slips = state.slips.length;
+  const analystText = document.getElementById('analyst-text').textContent;
+
+  const drops = state.aquifer.gotas.map(g =>
+    state.found.includes(g.id)
+      ? (state.slips.includes(g.id) ? '💧' : '🔵')
+      : '⚫'
+  ).join('');
+
+  const brag = `Madame Lacuna · ${state.aquifer.name}\n${drops}\n${found}/${total} gotas · ${missed} ausentes${slips ? ` · ${slips} lapsus` : ''}\n\n"${analystText}"\n\nmadamelacuna.com`;
+
+  navigator.clipboard.writeText(brag).then(() => showToast('Copiado al portapapeles'));
+}
+
+// ============================================================
+// RESET
+// ============================================================
+function resetGame() {
+  clearInterval(state.timer);
+  state.running = false;
+  showScreen('screen-select');
+}
+
+// ============================================================
+// UTILS
+// ============================================================
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+</script>
+</body>
+</html>
